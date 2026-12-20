@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Generated locally (python data/generate_data.py && python reporting/build_kpi_pack.py)
+data/raw/
+data/*.db
+exports/
+
+# Power BI working files
+*.pbix.bak
+
+# Secrets / local config
+.env
+*.env
+
+.DS_Store
+.vscode/
+.idea/

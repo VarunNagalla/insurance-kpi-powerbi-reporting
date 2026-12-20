@@ -1,0 +1,16 @@
+[project]
+name = "insurance-kpi-reporting"
+version = "0.1.0"
+description = "Insurance KPI reporting: SQL KPI views, automated Excel KPI pack and Power BI (synthetic data)"
+authors = [{ name = "Varun Nagalla" }]
+license = { text = "MIT" }
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
