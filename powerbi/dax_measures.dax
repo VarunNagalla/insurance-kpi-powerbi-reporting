@@ -1,0 +1,56 @@
+// Insurance KPI report — DAX measures
+// Model: fact_claims (claims.csv), fact_monthly (kpi_monthly_line view), dim_policy (policies.csv),
+//        dim_customer (customers.csv), dim_date (marked as date table, related to fact_monthly[month_start]).
+// All data is synthetic.
+
+Earned Premium = SUM ( fact_monthly[earned_premium] )
+
+Incurred Losses = SUM ( fact_monthly[incurred] )
+
+Loss Ratio = DIVIDE ( [Incurred Losses], [Earned Premium] )
+
+Loss Ratio 3M Rolling =
+VAR _end = MAX ( dim_date[Date] )
+RETURN
+    CALCULATE (
+        DIVIDE ( [Incurred Losses], [Earned Premium] ),
+        DATESINPERIOD ( dim_date[Date], _end, -3, MONTH )
+    )
+
+Loss Ratio PY = CALCULATE ( [Loss Ratio], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+
+Loss Ratio YoY pts = [Loss Ratio] - [Loss Ratio PY]
+
+Claim Count = SUM ( fact_monthly[claim_count] )
+
+Policies In Force (avg) = AVERAGEX ( VALUES ( dim_date[Month] ), CALCULATE ( SUM ( fact_monthly[policies_in_force] ) ) )
+
+Claims per 1,000 Policies = DIVIDE ( [Claim Count] * 1000, [Policies In Force (avg)] )
+
+Approved Claims = CALCULATE ( COUNTROWS ( fact_claims ), fact_claims[decision] = "Approved" )
+
+Average Severity = DIVIDE ( SUM ( fact_claims[incurred_amount] ), [Approved Claims] )
+
+Denial Rate = DIVIDE ( CALCULATE ( COUNTROWS ( fact_claims ), fact_claims[decision] = "Denied" ), COUNTROWS ( fact_claims ) )
+
+Avg Days to Close =
+AVERAGEX (
+    FILTER ( fact_claims, fact_claims[status] = "Closed" ),
+    DATEDIFF ( fact_claims[reported_date], fact_claims[closed_date], DAY )
+)
+
+Open Claims = CALCULATE ( COUNTROWS ( fact_claims ), fact_claims[status] = "Open" )
+
+Retention Rate =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( dim_policy ), dim_policy[renewal_status] = "Renewed" ),
+    COUNTROWS ( dim_policy )
+)
+
+Earned Premium YTD = TOTALYTD ( [Earned Premium], dim_date[Date] )
+
+Cause Rank by Incurred =
+RANKX ( ALLSELECTED ( fact_claims[cause] ), CALCULATE ( SUM ( fact_claims[incurred_amount] ) ), , DESC, DENSE )
+
+Loss Ratio Status =
+SWITCH ( TRUE (), [Loss Ratio] > 0.65, "Above appetite", [Loss Ratio] > 0.55, "Watch", "Within appetite" )
